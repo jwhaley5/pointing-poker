@@ -32,6 +32,7 @@ export async function handler(event: APIGatewayProxyWebsocketEventV2) {
     round,
     memberId: auth.participant.participantId,
     value: value ?? null,
+    votedAt: Math.floor(Date.now() / 1000),
     ttl: room.ttl,
   });
 

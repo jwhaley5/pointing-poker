@@ -32,6 +32,7 @@ export interface MemberRecord extends DbRecord {
   name: string;
   present: boolean;
   joinedAt: number;
+  lastJoinedAt?: number;
   ttl: number;
 }
 
@@ -40,6 +41,7 @@ export interface ObserverRecord extends DbRecord {
   name: string;
   present: boolean;
   joinedAt: number;
+  lastJoinedAt?: number;
   ttl: number;
 }
 
@@ -47,6 +49,7 @@ export interface VoteRecord extends DbRecord {
   round: number;
   memberId: string;
   value: string | null;
+  votedAt?: number;
   ttl: number;
 }
 
