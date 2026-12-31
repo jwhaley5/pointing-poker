@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { GiPokerHand } from "react-icons/gi"
+import { FiArrowRight, FiPlus } from "react-icons/fi"
 import {
   setCanonical,
   setDocumentTitle,
@@ -103,26 +104,46 @@ function App() {
 
   return (
     <main className="min-h-screen bg-base-100 text-base-content">
-      <section className="bg-radial from-base-100 via-primary/10 to-accent/20 pt-24 pb-12">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 md:grid-cols-[1.1fr_0.9fr] md:px-8">
-          <div className="space-y-6">
-            <div className="flex items-center gap-3 text-primary">
+      <section className="bg-linear-to-b from-primary/10 to-base-100 pt-24 pb-10 md:bg-radial md:from-base-100 md:via-primary/10 md:to-accent/20 md:pb-12">
+        <div className="mx-auto grid max-w-md items-center gap-7 px-5 md:max-w-7xl md:grid-cols-[1.1fr_0.9fr] md:gap-8 md:px-8">
+          <div className="text-center md:space-y-6 md:text-left">
+            <div
+              aria-hidden="true"
+              className="mb-6 flex justify-center -space-x-2 text-2xl font-bold md:hidden [&>span]:grid [&>span]:h-16 [&>span]:w-12 [&>span]:place-items-center [&>span]:rounded-lg [&>span]:shadow-md"
+            >
+              <span className="-rotate-15 border border-primary/20 bg-base-100 text-primary">
+                3
+              </span>
+              <span className="z-10 -translate-y-2 bg-primary text-primary-content">
+                5
+              </span>
+              <span className="rotate-15 border border-primary/20 bg-base-100 text-primary">
+                8
+              </span>
+            </div>
+            <div className="hidden items-center gap-3 text-primary md:flex">
               <GiPokerHand size="4.5rem" aria-hidden="true" />
               <p className="text-sm font-semibold uppercase tracking-wide">
                 Agile estimation for remote and in-person teams
               </p>
             </div>
-            <div className="space-y-4">
-              <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">
-                Free Planning Poker for Agile Teams
+            <div className="space-y-2 md:space-y-4">
+              <h1 className="max-w-3xl text-3xl font-bold leading-tight tracking-tight md:text-4xl lg:text-5xl xl:text-6xl">
+                <span className="md:hidden">Estimate together</span>
+                <span className="hidden md:inline">
+                  Free Planning Poker for Agile Teams
+                </span>
               </h1>
-              <p className="max-w-2xl text-lg text-base-content/75 md:text-xl">
+              <p className="text-base-content/75 md:hidden">
+                Free planning poker. No signup needed.
+              </p>
+              <p className="hidden max-w-2xl text-lg text-base-content/75 md:block lg:text-xl">
                 Run real-time scrum poker sessions, estimate story points, and
                 align your team during backlog refinement without accounts or
                 installs.
               </p>
             </div>
-            <div className="grid gap-3 text-sm text-base-content/70 sm:grid-cols-3">
+            <div className="hidden grid-cols-3 gap-3 text-sm text-base-content/70 md:grid">
               <div className="border-l-4 border-primary pl-3">
                 Private voting
               </div>
@@ -135,30 +156,27 @@ function App() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-base-300 bg-base-100 p-6 shadow-xl">
-            <div className="mb-6 space-y-2 text-center">
+          <div className="min-w-0 md:rounded-lg md:border md:border-base-300 md:bg-base-100 md:p-6 md:shadow-xl">
+            <div className="mb-6 hidden space-y-2 text-center md:block">
               <h2 className="text-2xl font-bold">Start estimating</h2>
               <p className="text-sm text-base-content/70">
                 Create a new room or join an existing planning poker session.
               </p>
             </div>
 
-            <FormProvider {...methods}>
-              <form
-                className="flex flex-col gap-3 sm:flex-row"
-                onSubmit={methods.handleSubmit(onSubmit)}
-              >
-                <input
-                  {...methods.register("roomId")}
-                  aria-label="Room ID"
-                  placeholder="Room ID"
-                  className="input input-bordered min-w-0 flex-1"
-                />
-                <button type="submit" className="btn btn-secondary">
-                  Join Room
-                </button>
-              </form>
-            </FormProvider>
+            <button
+              disabled={creating}
+              className="btn btn-primary h-13 w-full rounded-xl text-base md:h-11 md:rounded-lg"
+              type="button"
+              onClick={createRoom}
+            >
+              {creating ? (
+                <span className="loading loading-spinner" aria-hidden="true" />
+              ) : (
+                <FiPlus size={20} aria-hidden="true" />
+              )}
+              {creating ? "Creating room…" : "Create a room"}
+            </button>
 
             {createError && (
               <div className="alert alert-error mt-4" role="alert">
@@ -166,29 +184,65 @@ function App() {
               </div>
             )}
 
-            <div className="divider">or</div>
+            <div className="divider my-5 text-sm text-base-content/65">
+              or join an existing room
+            </div>
 
-            <button
-              disabled={creating}
-              className="btn btn-primary w-full"
-              type="button"
-              onClick={createRoom}
-            >
-              {creating ? (
-                <span className="loading loading-infinity text-primary-content" />
-              ) : (
-                "Create a free room"
-              )}
-            </button>
+            <FormProvider {...methods}>
+              <form
+                className="flex gap-2"
+                onSubmit={methods.handleSubmit(onSubmit)}
+              >
+                <input
+                  {...methods.register("roomId")}
+                  aria-label="Room ID"
+                  placeholder="Enter room ID"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="go"
+                  required
+                  className="input h-12 min-w-0 flex-1 rounded-xl text-base md:h-11 md:rounded-lg"
+                />
+                <button
+                  disabled={creating}
+                  type="submit"
+                  className="btn btn-outline btn-primary h-12 rounded-xl px-4 text-base md:h-11 md:rounded-lg"
+                >
+                  Join <FiArrowRight aria-hidden="true" />
+                </button>
+              </form>
+            </FormProvider>
 
-            <p className="mt-4 text-center text-xs text-base-content/60">
+            <p className="mt-4 hidden text-center text-xs text-base-content/60 md:block">
               No signup required. Share the room link with your team.
             </p>
           </div>
         </div>
       </section>
 
-      <section className="border-y border-base-300 bg-base-200 py-12">
+      <section className="mx-auto max-w-md border-t border-base-300 px-5 py-8 md:hidden">
+        <h2 className="text-xl font-bold">How it works</h2>
+        <ol className="mt-5 grid gap-4">
+          {[
+            "Share the room link with your team.",
+            "Pick a card for each story.",
+            "Reveal and compare votes.",
+          ].map((step, index) => (
+            <li
+              key={step}
+              className="flex items-center gap-3 text-base-content/80"
+            >
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                {index + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="hidden border-y border-base-300 bg-base-200 py-12 md:block">
         <div className="mx-auto grid max-w-7xl gap-4 px-4 md:grid-cols-3 md:px-8">
           {features.map((feature) => (
             <article
@@ -204,7 +258,7 @@ function App() {
         </div>
       </section>
 
-      <section className="py-14">
+      <section className="hidden py-14 md:block">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 md:grid-cols-[0.8fr_1.2fr] md:px-8">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wide text-primary">
@@ -223,16 +277,16 @@ function App() {
             </p>
             <p>
               It works for sprint planning, backlog refinement, remote
-              estimation meetings, and lightweight async preparation when a
-              team needs a simple story point tool.
+              estimation meetings, and lightweight async preparation when a team
+              needs a simple story point tool.
             </p>
           </div>
         </div>
       </section>
 
-      <section className="bg-base-200 py-14">
+      <section className="bg-base-200 py-8 md:py-14">
         <div className="mx-auto max-w-4xl px-4 md:px-8">
-          <h2 className="text-3xl font-bold">Planning poker FAQ</h2>
+          <h2 className="text-xl font-bold md:text-3xl">Planning poker FAQ</h2>
           <div className="mt-6 divide-y divide-base-300 rounded-lg bg-base-100">
             {faqs.map((faq) => (
               <article key={faq.question} className="p-5">
