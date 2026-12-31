@@ -49,7 +49,8 @@ export async function handler(event: APIGatewayProxyWebsocketEventV2) {
       PK: pk(roomId),
       SK: `${observer ? "OBSERVER" : "MEMBER"}#${participantId}`,
     },
-    "SET #id = :id, #name = :name, present = :present, joinedAt = :now, #ttl = :ttl",
+    "SET #id = :id, #name = :name, present = :present, " +
+      "joinedAt = if_not_exists(joinedAt, :now), lastJoinedAt = :now, #ttl = :ttl",
     { "#id": observer ? "observerId" : "memberId", "#name": "name", "#ttl": "ttl" },
     { ":id": participantId, ":name": trimmedName, ":present": true, ":now": now, ":ttl": roomTtl },
     "ALL_OLD",
