@@ -30,7 +30,7 @@ export const calculateAverage = (snap: Snapshot): number => {
 }
 
 /**
- * Find the closest numeric card to the given number.
+ * Find the closest numeric card, choosing the higher card on an exact tie.
  * Excludes "?" and "☕".
  */
 export const closestCard = (num: number): string | null => {
@@ -44,7 +44,7 @@ export const closestCard = (num: number): string | null => {
   for (const c of numericCards) {
     const diff = Math.abs(c - num)
     const best = Math.abs(closest - num)
-    if (diff < best || (diff === best && c < closest)) {
+    if (diff < best || (diff === best && c > closest)) {
       closest = c
     }
   }
