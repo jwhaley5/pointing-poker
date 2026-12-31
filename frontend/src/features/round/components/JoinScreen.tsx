@@ -30,7 +30,7 @@ export function JoinScreen({ roomId, onJoinSuccess }: JoinScreenProps) {
       : undefined,
   ) => {
     const trimmedName = joinName.trim()
-    if (!trimmedName || isJoining) return
+    if (!wsReady || !trimmedName || isJoining) return
     setIsJoining(true)
     localStorage.setItem("pp:name", trimmedName)
     send({
@@ -38,7 +38,7 @@ export function JoinScreen({ roomId, onJoinSuccess }: JoinScreenProps) {
       roomId,
       name: trimmedName,
       role: joinRole,
-      participantId,
+      participantId: participantId ?? crypto.randomUUID(),
     })
   }
 
@@ -102,6 +102,7 @@ export function JoinScreen({ roomId, onJoinSuccess }: JoinScreenProps) {
             <input
               className="input input-bordered w-full"
               placeholder="Your name"
+              maxLength={80}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && doJoin()}

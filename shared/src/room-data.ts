@@ -33,6 +33,7 @@ export interface RoomBroadcastBase {
   observers: Observer[]
   currentRoundVotes: Record<string, string | null>
   roundHistory: RoundHistory[]
+  historyTruncated?: boolean
 }
 
 // Main room broadcast message sent via WebSocket (includes personalized data)
