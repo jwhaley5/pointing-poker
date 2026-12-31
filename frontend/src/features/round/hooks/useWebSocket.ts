@@ -65,7 +65,7 @@ export function useWebSocket(roomId: string) {
         if (!join) setWsReady(true)
         requestSnapshot(join ?? sync)
         heartbeat = window.setInterval(() => {
-          if (!joining) requestSnapshot(sync)
+          if (join && !joining) requestSnapshot(sync)
         }, 4 * 60000)
       }
       ws.onmessage = (event) => {
@@ -81,6 +81,11 @@ export function useWebSocket(roomId: string) {
         if (join) {
           const id = join.role === "observer" ? msg.currentObserverId : msg.currentMemberId
           if (!id || id !== join.participantId) return
+          // A late disconnect from the previous socket may overwrite presence.
+          const present = join.role === "observer"
+            ? msg.observers?.some(o => o.observerId === id && o.present)
+            : msg.members?.some(m => m.memberId === id && m.present)
+          if (!present) return reconnect()
         }
         window.clearTimeout(deadline)
         attempts = 0

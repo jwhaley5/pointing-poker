@@ -34,7 +34,9 @@ it.each(["member", "observer"] as const)("rejoins a %s without replaying actions
   const { result, unmount } = renderHook(() => useWebSocket("a"))
   const first = sockets[0]
   const join = { action: "join", roomId: "a", role, name: "Test", participantId: "test-user" } as const
-  const identity = role === "member" ? { currentMemberId: "test-user" } : { currentObserverId: "test-user" }
+  const identity = role === "member"
+    ? { currentMemberId: "test-user", members: [{ memberId: "test-user", present: true }] }
+    : { currentObserverId: "test-user", observers: [{ observerId: "test-user", present: true }] }
   act(() => {
     first.onopen()
     result.current.send(join)
@@ -59,14 +61,35 @@ it.each(["member", "observer"] as const)("rejoins a %s without replaying actions
   expect(sockets).toHaveLength(2)
 })
 
-it("syncs during idle meetings and replaces a silent connection", () => {
-  renderHook(() => useWebSocket("a"))
+it("repairs presence after a delayed disconnect marks a rejoined member absent", () => {
+  const { result } = renderHook(() => useWebSocket("a"))
+  act(() => {
+    sockets[0].onopen()
+    result.current.send({ action: "join", roomId: "a", name: "Test", participantId: "test-user" })
+    sockets[0].room({ currentMemberId: "test-user", members: [{ memberId: "test-user", present: true }] })
+  })
+  expect(result.current.wsReady).toBe(true)
+  act(() => {
+    sockets[0].room({ currentMemberId: "test-user", members: [{ memberId: "test-user", present: false }] })
+    vi.advanceTimersByTime(1000)
+    sockets[1].onopen()
+  })
+  expect(result.current.wsReady).toBe(false)
+  expect(JSON.parse(sockets[1].send.mock.calls[0][0]).action).toBe("join")
+})
+
+it("syncs only after joining and replaces a silent connection", () => {
+  const { result } = renderHook(() => useWebSocket("a"))
   act(() => {
     sockets[0].onopen()
     sockets[0].room()
     vi.advanceTimersByTime(240000)
+    expect(sockets[0].send).toHaveBeenCalledOnce()
+    result.current.send({ action: "join", roomId: "a", name: "Test", participantId: "test-user" })
+    sockets[0].room({ currentMemberId: "test-user", members: [{ memberId: "test-user", present: true }] })
+    vi.advanceTimersByTime(240000)
   })
-  expect(sockets[0].send).toHaveBeenCalledTimes(2)
+  expect(sockets[0].send).toHaveBeenCalledTimes(3)
   expect(sockets[0].send).toHaveBeenLastCalledWith(JSON.stringify({ action: "sync", roomId: "a" }))
   act(() => { vi.advanceTimersByTime(31000) })
   expect(sockets[0].close).toHaveBeenCalledOnce()
