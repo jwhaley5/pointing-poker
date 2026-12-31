@@ -7,9 +7,8 @@ import {
   buildRoomBroadcast,
 } from "./lib/ws";
 import { parseAndValidate } from "./lib/validation";
+import { rejoinEvent } from "./lib/connectionLog";
 import type {
-  MemberRecord,
-  ObserverRecord,
   RoomConnectionRecord,
   RoomRecord,
 } from "./lib/types";
@@ -44,39 +43,34 @@ export async function handler(event: APIGatewayProxyWebsocketEventV2) {
   };
   await put(connectionRecord);
 
-  if (role === "observer") {
-    await put<ObserverRecord>({
+  const observer = role === "observer";
+  const previous = await update(
+    {
       PK: pk(roomId),
-      SK: `OBSERVER#${participantId}`,
-      observerId: participantId,
-      name: trimmedName,
-      present: true,
-      joinedAt: now,
-      ttl: roomTtl,
-    });
-  } else {
-    await put<MemberRecord>({
-      PK: pk(roomId),
-      SK: `MEMBER#${participantId}`,
-      memberId: participantId,
-      name: trimmedName,
-      present: true,
-      joinedAt: now,
-      ttl: roomTtl,
-    });
-  }
+      SK: `${observer ? "OBSERVER" : "MEMBER"}#${participantId}`,
+    },
+    "SET #id = :id, #name = :name, present = :present, joinedAt = :now, #ttl = :ttl",
+    { "#id": observer ? "observerId" : "memberId", "#name": "name", "#ttl": "ttl" },
+    { ":id": participantId, ":name": trimmedName, ":present": true, ":now": now, ":ttl": roomTtl },
+    "ALL_OLD",
+  );
 
   await update(
     { PK: `CONN#${connectionId}`, SK: "META" },
-    "SET roomId = :roomId, #role = :role, participantId = :participantId, #ttl = :ttl",
+    "SET roomId = :roomId, #role = :role, participantId = :participantId, #ttl = :ttl, logKey = :logKey",
     { "#role": "role", "#ttl": "ttl" },
     {
       ":roomId": roomId,
+      ":logKey": room.logKey ?? null,
       ":role": role,
       ":participantId": participantId,
       ":ttl": connectionTtl,
     },
   );
+
+  if (previous?.joinedAt) {
+    console.info(JSON.stringify(rejoinEvent(room.logKey, payload.automaticRetry)));
+  }
 
   // Build and broadcast snapshot
   const items = await listRoomItems(roomId);

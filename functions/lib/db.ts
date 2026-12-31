@@ -62,11 +62,13 @@ export async function update(
   expr: string,
   names: Record<string, string>,
   values: Record<string, unknown>,
+  returnValues: "NONE" | "ALL_OLD" = "NONE",
 ) {
   const command: UpdateItemCommandInput = {
     TableName: TABLE,
     Key: marshall(keys) as Record<string, AttributeValue>,
     UpdateExpression: expr,
+    ReturnValues: returnValues,
     ExpressionAttributeValues: marshall(values) as Record<
       string,
       AttributeValue
@@ -77,7 +79,8 @@ export async function update(
     command.ExpressionAttributeNames = names;
   }
 
-  await ddb.send(new UpdateItemCommand(command));
+  const result = await ddb.send(new UpdateItemCommand(command));
+  return result.Attributes;
 }
 
 export async function del(keys: { PK: string; SK: string }) {

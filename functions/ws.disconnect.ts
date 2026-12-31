@@ -6,6 +6,7 @@ import {
   buildRoomBroadcast,
 } from "./lib/ws";
 import type { ConnectionMetaRecord } from "./lib/types";
+import { disconnectEvent } from "./lib/connectionLog";
 
 export async function handler(event: APIGatewayProxyWebsocketEventV2) {
   const { connectionId } = event.requestContext;
@@ -14,6 +15,7 @@ export async function handler(event: APIGatewayProxyWebsocketEventV2) {
     SK: "META",
   });
 
+  console.info(JSON.stringify(disconnectEvent(event.requestContext, connectionRecord?.logKey)));
   if (connectionRecord) {
     await del({ PK: `CONN#${connectionId}`, SK: "META" });
 

@@ -26,6 +26,7 @@ export function validateClientMessage(
         isString(payload.name) &&
         payload.name.trim().length > 0 &&
         payload.name.length <= 80 &&
+        (payload.automaticRetry === undefined || typeof payload.automaticRetry === "boolean") &&
         (payload.role === undefined ||
           payload.role === "member" ||
           payload.role === "observer") &&
