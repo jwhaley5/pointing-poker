@@ -1,7 +1,29 @@
 # Plan: Point GitHub Actions deploys at the Utmost Solutions LLC account
 
-**Status:** Proposed (not implemented)
+**Status:** Implemented and verified (2026-12-30)
 **Last updated:** 2026-12-30
+
+## Implemented configuration
+
+- IAM role: `arn:aws:iam::749741404866:role/pointing-poker-github-actions`
+  - Trust: GitHub OIDC provider in `749741404866`, `aud = sts.amazonaws.com`,
+    `sub` matching `repo:jwhaley5/pointing-poker:*` (no environment restriction, per owner
+    decision).
+  - Session duration: 3600 seconds.
+- Attached scoped managed policies:
+  - `arn:aws:iam::749741404866:policy/pointing-poker-github-actions-core`
+    (SST state/asset/app S3 buckets, SSM bootstrap/secrets, ECR bootstrap, pointing-poker
+    DynamoDB, pointing-poker Lambda functions, pointing-poker log groups, pointing-poker IAM
+    roles, STS read calls).
+  - `arn:aws:iam::749741404866:policy/pointing-poker-github-actions-edge`
+    (API Gateway, CloudFront, ACM certificates, Route 53 alias/validation records in
+    `Z041897515XN8U5H46JM1`).
+- GitHub `prod` environment variable `AWS_ROLE_ARN` updated to the new role.
+- Verified via workflow run `52878273091` (`CICD`, `workflow_dispatch`, `environment=prod`):
+  all steps passed, including `npx sst deploy --stage production`; SST state updated at
+  `2026-12-31 01:25:11 UTC`.
+- Old personal-account `github-deploy-role` still trusts `jwhaley5/pointing-poker` and
+  `jwhaley5/athlorium.com`; left untouched because `athlorium.com` still uses it.
 
 ## Goal
 
@@ -127,14 +149,12 @@ Notes:
 - Delete the new IAM role after removing its policies.
 - No application code or SST config changes are required for this plan.
 
-## Open decisions
+## Decisions and follow-ups
 
-- [ ] Attach `AdministratorAccess` to the new role initially, or invest in a scoped deploy
-  policy before first use?
-- [ ] Require manual reviewer approval for the `prod` GitHub environment, or only restrict to
-  `main`?
-- [ ] Delete the old personal-account `github-deploy-role`, or just remove this repo from its
-  trust policy while `athlorium.com` still uses it?
+- [x] Scoped deploy policy applied immediately (no `AdministratorAccess`).
+- [x] No GitHub environment/branch/reviewer restrictions added (per owner decision).
+- [ ] Remove `jwhaley5/pointing-poker` from the old personal-account `github-deploy-role`
+  trust policy (or delete the role once `athlorium.com` is migrated off it).
 - [ ] Whether to also migrate `qa` (workflow supports it, but no `qa` environment exists in
   this repo yet).
 
