@@ -85,7 +85,12 @@ export function useWebSocket(roomId: string) {
           const present = join.role === "observer"
             ? msg.observers?.some(o => o.observerId === id && o.present)
             : msg.members?.some(m => m.memberId === id && m.present)
-          if (!present) return reconnect()
+          if (!present) {
+            // A concurrent broadcast can arrive before the join write finishes.
+            // Keep the existing deadline until we receive a complete snapshot.
+            if (!joining) reconnect()
+            return
+          }
         }
         window.clearTimeout(deadline)
         attempts = 0
