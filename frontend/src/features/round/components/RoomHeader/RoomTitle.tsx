@@ -7,7 +7,7 @@ interface RoomTitleProps {
 }
 
 export function RoomTitle({ roomId }: RoomTitleProps) {
-  const { send, snap } = useWebSocketContext()
+  const { send, snap, wsReady } = useWebSocketContext()
   const [editValue, setEditValue] = useState(snap?.title || "")
 
   useEffect(() => {
@@ -42,6 +42,7 @@ export function RoomTitle({ roomId }: RoomTitleProps) {
       <input
         className="input input-bordered h-12 w-full max-w-full text-2xl font-bold sm:w-80"
         value={editValue}
+        disabled={!wsReady}
         onChange={handleInputChange}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}

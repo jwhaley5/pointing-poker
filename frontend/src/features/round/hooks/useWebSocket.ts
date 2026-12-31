@@ -1,72 +1,105 @@
 import { useEffect, useRef, useState } from "react"
 import type {
-  ClientMessage,
-  ServerMessage,
-  Snapshot,
-  SyncMessage,
+  ClientMessage, JoinMessage, ServerMessage, Snapshot,
 } from "@pointing-poker/shared-types"
-
 
 export function useWebSocket(roomId: string) {
   const [wsReady, setWsReady] = useState(false)
   const socketRef = useRef<WebSocket | null>(null)
   const [snap, setSnap] = useState<Snapshot | null>(null)
+  const sendRef = useRef<(payload: ClientMessage) => void>(() => {})
 
   useEffect(() => {
-    const ws = new WebSocket(import.meta.env.VITE_WS_URL)
-    socketRef.current = ws
+    let join: JoinMessage | undefined
+    let attempts = 0
+    let retry: number | undefined
+    let deadline: number | undefined
+    let heartbeat: number | undefined
+    const sync = { action: "sync", roomId } as const
 
-    const onOpen = () => {
-      setWsReady(true)
-      const syncMessage = { action: "sync", roomId } satisfies SyncMessage
-      ws.send(JSON.stringify(syncMessage))
+    function disconnect() {
+      window.clearTimeout(retry)
+      window.clearTimeout(deadline)
+      window.clearInterval(heartbeat)
+      const ws = socketRef.current
+      socketRef.current = null
+      sendRef.current = () => {}
+      ws?.close()
     }
 
-    const onMessage = (e: MessageEvent) => {
-      try {
-        const msg = JSON.parse(e.data) as ServerMessage
-        if (msg?.type === "room") {
-          const snapshot = msg as Snapshot
-          setSnap(snapshot)
+    function connect() {
+      const ws = new WebSocket(import.meta.env.VITE_WS_URL)
+      socketRef.current = ws
+      let joining = false
+
+      function reconnect() {
+        if (socketRef.current !== ws) return
+        disconnect()
+        setWsReady(false)
+        // Stagger retries when an entire meeting hits the gateway lifetime limit.
+        const delay = Math.min(30000, 1000 * 2 ** attempts++)
+        retry = window.setTimeout(connect, delay * (0.5 + Math.random() / 2))
+      }
+
+      function requestSnapshot(payload: JoinMessage | typeof sync) {
+        if (ws.readyState !== WebSocket.OPEN) return reconnect()
+        joining = payload.action === "join"
+        window.clearTimeout(deadline)
+        deadline = window.setTimeout(reconnect, 30000)
+        ws.send(JSON.stringify(payload))
+      }
+
+      deadline = window.setTimeout(reconnect, 30000)
+      ws.onclose = ws.onerror = reconnect
+      ws.onopen = () => {
+        if (socketRef.current !== ws) return
+        sendRef.current = (payload) => {
+          if (payload.action === "join") {
+            join = payload
+            setWsReady(false)
+            requestSnapshot(payload)
+          } else if (!joining && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify(payload))
+          }
         }
-      } catch {
-        // Ignore malformed messages
+        if (!join) setWsReady(true)
+        requestSnapshot(join ?? sync)
+        heartbeat = window.setInterval(() => {
+          if (!joining) requestSnapshot(sync)
+        }, 4 * 60000)
+      }
+      ws.onmessage = (event) => {
+        if (socketRef.current !== ws) return
+        let msg: ServerMessage
+        try {
+          msg = JSON.parse(event.data)
+        } catch {
+          return
+        }
+        if (msg?.type !== "room" || msg.roomId !== roomId) return
+        // An initial sync can arrive after join. Never replace a personalized view with it.
+        if (join) {
+          const id = join.role === "observer" ? msg.currentObserverId : msg.currentMemberId
+          if (!id || id !== join.participantId) return
+        }
+        window.clearTimeout(deadline)
+        attempts = 0
+        joining = false
+        setSnap(msg)
+        setWsReady(true)
       }
     }
 
-    const onClose = () => setWsReady(false)
-
-    const onError = (e: Event) => {
-      console.error("WebSocket error:", e)
-    }
-
-    ws.addEventListener("open", onOpen)
-    ws.addEventListener("message", onMessage)
-    ws.addEventListener("close", onClose)
-    ws.addEventListener("error", onError)
-
-    return () => {
-      ws.removeEventListener("open", onOpen)
-      ws.removeEventListener("message", onMessage)
-      ws.removeEventListener("close", onClose)
-      ws.removeEventListener("error", onError)
-      if (socketRef.current === ws) {
-        socketRef.current = null
-      }
-      ws.close()
-    }
+    setWsReady(false)
+    setSnap(null)
+    connect()
+    return disconnect
   }, [roomId])
-
-  const send = (payload: ClientMessage) => {
-    const socket = socketRef.current
-    if (!socket || socket.readyState !== WebSocket.OPEN) return
-    socket.send(JSON.stringify(payload))
-  }
 
   return {
     socket: socketRef.current,
     wsReady,
-    send,
+    send: (payload: ClientMessage) => sendRef.current(payload),
     snap,
     setSnap,
   }

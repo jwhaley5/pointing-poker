@@ -19,14 +19,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 55
     permissions:
       contents: read
       id-token: write
     environment: ${{ inputs.environment }}
     env:
       AWS_REGION: us-east-1
-      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6.0.2
@@ -68,13 +67,10 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v5.1.1
-        with:
-          aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ env.AWS_ROLE_ARN }}
-          role-session-name: pointing_poker_deployment_session
-          mask-aws-account-id: true
+      - name: Run regression tests
+        run: |
+          node --test tests/*.test.mjs
+          npm test --prefix frontend
 
       - name: Typecheck
         run: npm run typecheck
@@ -82,6 +78,20 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+
+      - name: Verify deployment target is configured
+        env:
+          TARGET_ACCOUNT: ${{ secrets.AWS_ACCOUNT_ID }}
+        run: '[[ "$TARGET_ACCOUNT" =~ ^[0-9]{12}$ ]]'
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          role-session-name: pointing_poker_deployment_session
+          mask-aws-account-id: true
 
       - name: Deploy with SST
         run: npx sst deploy --stage "${SST_STAGE}"

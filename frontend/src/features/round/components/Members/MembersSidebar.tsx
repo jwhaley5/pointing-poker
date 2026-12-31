@@ -66,7 +66,8 @@ export function MembersSidebar({ snap }: MembersSidebarProps) {
       </div>
       <div className="card bg-base-200 p-4">
         <h3 className="font-semibold mb-2">Round History</h3>
-        {snap.roundHistory.length === 0 ? (
+        {snap.historyTruncated && <p className="text-sm">Older rounds hidden in this long meeting.</p>}
+        {snap.roundHistory.length === 0 && !snap.historyTruncated ? (
           <p className="text-sm opacity-70">No completed rounds yet</p>
         ) : (
           <ul className="space-y-1">

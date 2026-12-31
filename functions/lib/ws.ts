@@ -8,6 +8,7 @@ import type {
   RoundHistory,
 } from "@pointing-poker/shared-types";
 import type { RoomConnectionRecord, RoomItem } from "./types";
+import { encodeRoom } from "./encode";
 import {
   isMemberRecord,
   isObserverRecord,
@@ -27,7 +28,7 @@ export async function broadcast(
   payload: RoomBroadcast,
 ) {
   const client = wsClient();
-  const Data = Buffer.from(JSON.stringify(payload));
+  const Data = encodeRoom(payload);
   const results = await Promise.allSettled(
     connectionIds.map((ConnectionId) =>
       client.send(new PostToConnectionCommand({ ConnectionId, Data })),
@@ -56,7 +57,7 @@ export async function broadcastPersonalized(
         basePayload,
         connection,
       );
-      const Data = Buffer.from(JSON.stringify(personalizedPayload));
+      const Data = encodeRoom(personalizedPayload);
       return client.send(
         new PostToConnectionCommand({
           ConnectionId: connection.connectionId,
