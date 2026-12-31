@@ -9,6 +9,7 @@ export interface JoinMessage {
   name: string;
   role?: "member" | "observer";
   participantId?: string;
+  automaticRetry?: boolean;
 }
 
 export interface VoteMessage {

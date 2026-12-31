@@ -54,7 +54,7 @@ it.each(["member", "observer"] as const)("rejoins a %s without replaying actions
   })
   expect(sockets[1].close).not.toHaveBeenCalled()
   expect(result.current.wsReady).toBe(false)
-  expect(sockets[1].send).toHaveBeenCalledExactlyOnceWith(JSON.stringify(join))
+  expect(sockets[1].send).toHaveBeenCalledExactlyOnceWith(JSON.stringify({ ...join, automaticRetry: true }))
   act(() => sockets[1].room(identity))
   expect(result.current.wsReady).toBe(true)
   act(() => sockets[1].onclose())

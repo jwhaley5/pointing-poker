@@ -63,7 +63,7 @@ export function useWebSocket(roomId: string) {
           }
         }
         if (!join) setWsReady(true)
-        requestSnapshot(join ?? sync)
+        requestSnapshot(join ? { ...join, automaticRetry: true } : sync)
         heartbeat = window.setInterval(() => {
           if (join && !joining) requestSnapshot(sync)
         }, 4 * 60000)

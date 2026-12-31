@@ -14,6 +14,7 @@ export interface RoomRecord extends DbRecord {
   createdAt: number;
   ttl: number;
   schemaVersion?: number;
+  logKey?: string;
 }
 
 export interface RoundRecord extends DbRecord {
@@ -57,6 +58,7 @@ export interface RoomConnectionRecord extends DbRecord {
 }
 
 export interface ConnectionMetaRecord extends DbRecord {
+  logKey?: string | null;
   SK: "META";
   connectionId: string;
   domainName?: string;

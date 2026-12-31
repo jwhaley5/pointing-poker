@@ -11,6 +11,7 @@ export async function handler() {
     PK: pk(roomId),
     SK: "ROOM",
     schemaVersion: 2,
+    logKey: randomUUID(),
     roomId,
     title: "New Room",
     currentRound: 1,
