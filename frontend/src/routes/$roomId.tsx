@@ -26,7 +26,7 @@ function RoomPage() {
 
 	return (
 		<div className="max-w-7xl mx-auto p-4 pt-20 space-y-2">
-			<RoundFeature roomId={roomId} />
+			<RoundFeature key={roomId} roomId={roomId} />
 		</div>
 	)
 }

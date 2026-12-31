@@ -14,7 +14,7 @@ export function ConnectionStatus() {
         />
       </div>
       <p className="text-sm opacity-70">
-        {wsReady ? "Connected" : "Connecting"}
+        {wsReady ? "Connected" : "Reconnecting"}
       </p>
     </div>
   )
