@@ -4,15 +4,21 @@ import { ThemeSwitcher } from '@/utils/ThemeSwitcher'
 
 export default function Header() {
 	return (
-		<header className="navbar z-50 absolute w-full p-2 flex gap-2 bg-base-100 border-b border-accent text-base-content justify-between">
-			<Link
-				to="/"
-				className="flex items-center gap-2 text-primary font-bold text-2xl hover:opacity-80"
-			>
-				<GiPokerHand size="2rem" />
-				Pointing Poker
-			</Link>
-			<ThemeSwitcher />
+		<header className="absolute z-50 w-full border-b border-base-300/70 bg-base-100 text-base-content">
+			<div className="mx-auto flex h-16 max-w-6xl items-center justify-between pl-5 pr-3 md:px-8">
+				<Link
+					to="/"
+					className="flex items-center gap-2 font-bold text-xl tracking-tight hover:opacity-80"
+				>
+					<GiPokerHand
+						size="2rem"
+						className="text-primary"
+						aria-hidden="true"
+					/>
+					Pointing Poker
+				</Link>
+				<ThemeSwitcher />
+			</div>
 		</header>
 	)
 }

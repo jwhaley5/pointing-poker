@@ -4,7 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/poker-hand.ico" />
-    <meta name="theme-color" content="#570df8" />
+    <meta name="theme-color" />
+    <script>
+      // Apply the saved mode before the stylesheet paints. Ignore retired themes.
+      try {
+        const mode = localStorage.getItem('theme')
+        if (mode === 'light' || mode === 'dark') document.documentElement.dataset.theme = mode
+      } catch { /* Storage may be disabled. CSS follows the system preference. */ }
+    </script>
     <meta
       name="description"
       content="Free online planning poker for agile teams. Estimate story points, run scrum poker sessions, and align remote teams in real time without signups."
